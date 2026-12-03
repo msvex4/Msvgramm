@@ -651,7 +651,7 @@ public class AvatarDrawable extends Drawable {
                 AndroidUtilities.rectTmp.set(0, 0, size, size);
                 canvas.drawRoundRect(AndroidUtilities.rectTmp, roundRadius, roundRadius, backgroundPaint);
             } else {
-                canvas.drawCircle(size / 2.0f, size / 2.0f, size / 2.0f, backgroundPaint);
+                app.msgramm.mod.Wavy.circle(canvas, size / 2.0f, size / 2.0f, size / 2.0f, backgroundPaint);
             }
             if (rotate45Background) {
                 canvas.restore();

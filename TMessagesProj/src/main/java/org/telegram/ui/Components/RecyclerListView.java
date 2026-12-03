@@ -1404,6 +1404,7 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
             return;
         }
         child.setPressed(pressed);
+        app.msgramm.mod.Fx.press(child, pressed);
     }
 
     protected boolean allowSelectChildAtPosition(float x, float y) {
@@ -1558,6 +1559,9 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
                     onScrollListener.onScrollStateChanged(recyclerView, newState);
                 }
                 scrollingByUser = newState == SCROLL_STATE_DRAGGING || newState == SCROLL_STATE_SETTLING;
+                if (newState == SCROLL_STATE_IDLE) {
+                    app.msgramm.mod.Fx.onIdle(RecyclerListView.this);
+                }
                 if (scrollingByUser) {
                     scrolledByUserOnce = true;
                 }
@@ -1568,6 +1572,7 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
                 if (onScrollListener != null) {
                     onScrollListener.onScrolled(recyclerView, dx, dy);
                 }
+                app.msgramm.mod.Fx.onScrolled(RecyclerListView.this, dy);
                 if (selectorPosition != NO_POSITION) {
                     selectorRect.offset(-dx, -dy);
                     if (selectorDrawable != null) {
@@ -1587,6 +1592,17 @@ public class RecyclerListView extends RecyclerView implements IBlur3Capture {
             }
         });
         addOnItemTouchListener(new RecyclerListViewItemClickListener(context));
+        addOnChildAttachStateChangeListener(new RecyclerView.OnChildAttachStateChangeListener() {
+            @Override
+            public void onChildViewAttachedToWindow(View view) {
+                app.msgramm.mod.Fx.itemAttached(RecyclerListView.this, view, scrollingByUser);
+            }
+
+            @Override
+            public void onChildViewDetachedFromWindow(View view) {
+                app.msgramm.mod.Fx.itemDetached(view);
+            }
+        });
     }
 
     private Paint backgroundPaint;
