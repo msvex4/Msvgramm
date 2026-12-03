@@ -14056,7 +14056,7 @@ public class ProfileActivity extends BaseFragment implements NotificationCenter.
                     } else if (position == stickersRow) {
                         textCell.setTextAndIcon(LocaleController.getString(R.string.StickersName), R.drawable.msg2_sticker, true);
                     } else if (position == msgrammRow) {
-                        textCell.setTextAndIcon("msvgramm: призрак", R.drawable.msg2_secret, true);
+                        textCell.setTextAndIcon("Настройки мода", R.drawable.msg2_secret, true);
                     } else if (position == liteModeRow) {
                         textCell.setTextAndIcon(LocaleController.getString(R.string.PowerUsage), R.drawable.msg2_battery, true);
                     } else if (position == questionRow) {

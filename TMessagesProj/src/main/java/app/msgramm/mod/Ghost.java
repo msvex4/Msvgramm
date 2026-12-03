@@ -39,6 +39,18 @@ public class Ghost {
         prefs().edit().putBoolean(key, value).apply();
     }
 
+    public static int getInt(String key, int def) {
+        try {
+            return prefs().getInt(key, def);
+        } catch (Throwable t) {
+            return def;
+        }
+    }
+
+    public static void setInt(String key, int value) {
+        prefs().edit().putInt(key, value).apply();
+    }
+
     public static boolean isEnabled() {
         return get(KEY_ENABLED, false);
     }

@@ -6,15 +6,17 @@ import android.graphics.Paint;
 import android.graphics.Path;
 import android.graphics.RectF;
 
-/** Msgramm "wavy" (scalloped) avatar shape: a circle with soft bumps around the edge. */
+/** msvgram avatar shapes: circle, soft waves, big waves, flower. */
 public class Wavy {
 
-    public static final String KEY_WAVY = "fx_wavy";
+    public static final String KEY_SHAPE = "fx_shape";
 
-    private static final int BUMPS = 10;
-    private static final float DEPTH = 0.05f; // how deep the waves are (fraction of the radius)
+    public static final String[] NAMES = {"Круг", "Мягкие волны", "Крупные волны", "Цветок"};
+    private static final int[] BUMPS = {0, 10, 8, 6};
+    private static final float[] DEPTH = {0f, 0.05f, 0.09f, 0.14f};
 
-    private static final Path UNIT = buildUnit();
+    private static volatile int cachedShape = -1;
+    private static final Path[] UNITS = new Path[NAMES.length];
 
     private static final ThreadLocal<Path> TMP_PATH = new ThreadLocal<Path>() {
         @Override
@@ -29,13 +31,40 @@ public class Wavy {
         }
     };
 
-    /** Shape with radius 1 around (0,0). */
-    private static Path buildUnit() {
-        Path p = new Path();
-        final int steps = 180;
+    public static int getShape() {
+        int s = cachedShape;
+        if (s < 0) {
+            try {
+                s = Ghost.getInt(KEY_SHAPE, 1);
+            } catch (Throwable t) {
+                s = 1;
+            }
+            if (s < 0 || s >= NAMES.length) {
+                s = 1;
+            }
+            cachedShape = s;
+        }
+        return s;
+    }
+
+    public static void setShape(int shape) {
+        if (shape < 0 || shape >= NAMES.length) {
+            return;
+        }
+        cachedShape = shape;
+        Ghost.setInt(KEY_SHAPE, shape);
+    }
+
+    private static synchronized Path unit(int shape) {
+        Path p = UNITS[shape];
+        if (p != null) {
+            return p;
+        }
+        p = new Path();
+        final int steps = 240;
         for (int i = 0; i <= steps; i++) {
             double a = Math.PI * 2 * i / steps;
-            double r = (1.0 - DEPTH) + DEPTH * Math.cos(a * BUMPS);
+            double r = (1.0 - DEPTH[shape]) + DEPTH[shape] * Math.cos(a * BUMPS[shape]);
             float x = (float) (Math.cos(a) * r);
             float y = (float) (Math.sin(a) * r);
             if (i == 0) {
@@ -45,20 +74,14 @@ public class Wavy {
             }
         }
         p.close();
+        UNITS[shape] = p;
         return p;
-    }
-
-    private static boolean enabled() {
-        try {
-            return Ghost.get(KEY_WAVY, true);
-        } catch (Throwable t) {
-            return false;
-        }
     }
 
     /** Replacement for canvas.drawCircle for avatar backgrounds. */
     public static void circle(Canvas canvas, float cx, float cy, float radius, Paint paint) {
-        if (radius < 10f || !enabled()) {
+        int shape = getShape();
+        if (shape == 0 || radius < 10f) {
             canvas.drawCircle(cx, cy, radius, paint);
             return;
         }
@@ -68,13 +91,13 @@ public class Wavy {
         m.postScale(radius, radius);
         m.postTranslate(cx, cy);
         path.reset();
-        UNIT.transform(m, path);
+        unit(shape).transform(m, path);
         canvas.drawPath(path, paint);
     }
 
     /**
      * Replacement for canvas.drawRoundRect in ImageReceiver: when the rounded rect is really a circle
-     * (an avatar) it is drawn with waves, everything else stays as it was.
+     * (an avatar) it is drawn in the chosen shape, everything else stays as it was.
      */
     public static void roundRect(Canvas canvas, RectF rect, float rx, float ry, Paint paint) {
         float w = rect.width();

@@ -1,4 +1,4 @@
-name: Build msvgramm APK
+name: Build msvgram APK
 
 on:
   push:
@@ -29,6 +29,17 @@ jobs:
           java-version: '17'
 
       - uses: gradle/actions/setup-gradle@v4
+
+      - name: Install ccache
+        run: sudo apt-get update -qq && sudo apt-get install -y -qq ccache
+
+      - name: Restore compiler cache
+        uses: actions/cache@v4
+        with:
+          path: ~/.ccache
+          key: ccache-${{ github.sha }}
+          restore-keys: |
+            ccache-
 
       - name: Install Android NDK, CMake, SDK 36
         run: |
@@ -95,7 +106,7 @@ jobs:
 
           # 3) app name
           edit("TMessagesProj/src/main/res/values/strings.xml",
-               lambda t: sub(r'<string name="AppName">[^<]*</string>', '<string name="AppName">msvgramm</string>', t))
+               lambda t: sub(r'<string name="AppName">[^<]*</string>', '<string name="AppName">msvgram</string>', t))
 
           # 4) google-services.json must contain the new package ids (push will not work until own Firebase is added)
           for gs in ("TMessagesProj_App/google-services.json", "TMessagesProj_AppStandalone/google-services.json"):
@@ -131,6 +142,11 @@ jobs:
           fi
 
       - name: Build APK
+        env:
+          CMAKE_C_COMPILER_LAUNCHER: ccache
+          CMAKE_CXX_COMPILER_LAUNCHER: ccache
+          CCACHE_MAXSIZE: 3G
+          CCACHE_COMPRESS: "1"
         run: |
           set -o pipefail
           chmod +x gradlew
@@ -160,17 +176,17 @@ jobs:
           mkdir -p dist
           APK=$(find TMessagesProj_AppStandalone/build/outputs/apk -name "*.apk" | head -1)
           echo "APK: $APK"
-          cp "$APK" "dist/msvgramm-build-${{ github.run_number }}.apk"
+          cp "$APK" "dist/msvgram-build-${{ github.run_number }}.apk"
 
       - uses: actions/upload-artifact@v4
         with:
-          name: msvgramm-apk
+          name: msvgram-apk
           path: dist/*.apk
 
       - name: Publish release
         uses: softprops/action-gh-release@v2
         with:
           tag_name: build-${{ github.run_number }}
-          name: msvgramm build ${{ github.run_number }}
+          name: msvgram build ${{ github.run_number }}
           prerelease: true
           files: dist/*.apk

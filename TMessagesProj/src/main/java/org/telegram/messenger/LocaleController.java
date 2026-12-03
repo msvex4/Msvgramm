@@ -1474,7 +1474,7 @@ public class LocaleController {
         if (value == null) {
             return "LOC_ERR:" + key;
         }
-        return value;
+        return app.msgramm.mod.Brand.fix(value);
     }
 
     public static String getServerString(String key) {
@@ -1652,7 +1652,7 @@ public class LocaleController {
 
     private static String formatString(String key, String fallback, int res, Object... args) {
         try {
-            final String value = getInstance().getStringV2(key, res, fallback);
+            final String value = app.msgramm.mod.Brand.fix(getInstance().getStringV2(key, res, fallback));
             if (value == null) {
                 return "LOC_ERR: " + key;
             }
@@ -1684,7 +1684,7 @@ public class LocaleController {
 
     private static CharSequence formatSpannable(String key, String fallback, int res, Object... args) {
         try {
-            final String value = getInstance().getStringV2(key, res, fallback);
+            final String value = app.msgramm.mod.Brand.fix(getInstance().getStringV2(key, res, fallback));
             if (value == null) {
                 return "LOC_ERR: " + key;
             }
