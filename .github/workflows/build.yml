@@ -72,7 +72,13 @@ jobs:
 
 
           # 1) package name
-          edit("gradle.properties", lambda t: sub(r"APP_PACKAGE=.*", "APP_PACKAGE=" + NEW_PKG, t))
+          def gradle_props(t):
+              t = sub(r"APP_PACKAGE=.*", "APP_PACKAGE=" + NEW_PKG, t)
+              # removed in newer Android Gradle Plugin versions (modules set buildConfig themselves)
+              t = sub(r"android\.defaults\.buildfeatures\.buildconfig=true\n", "", t)
+              return t
+
+          edit("gradle.properties", gradle_props)
 
           # 2) own api_id/api_hash and switches that only work for the official app
           def build_vars(t):
