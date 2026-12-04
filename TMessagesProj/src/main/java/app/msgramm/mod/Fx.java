@@ -153,4 +153,31 @@ public class Fx {
             list.setRenderEffect(RenderEffect.createBlurEffect(radius, radius, Shader.TileMode.CLAMP));
         }
     }
+
+    public static final String KEY_SEARCH_ICON = "fx_search_icon";
+
+    /** true = the chat list shows only the magnifier button instead of the wide search field. */
+    public static boolean searchIconOnly() {
+        return Ghost.get(KEY_SEARCH_ICON, true);
+    }
+
+    /** Jelly pop for a bottom-bar tab: squash, then springy overshoot with a small lift. */
+    public static void tabPop(final android.view.View v) {
+        try {
+            v.setScaleX(0.7f);
+            v.setScaleY(0.7f);
+            v.setTranslationY(org.telegram.messenger.AndroidUtilities.dp(4));
+            androidx.dynamicanimation.animation.DynamicAnimation.ViewProperty[] props = {
+                    androidx.dynamicanimation.animation.DynamicAnimation.SCALE_X,
+                    androidx.dynamicanimation.animation.DynamicAnimation.SCALE_Y,
+                    androidx.dynamicanimation.animation.DynamicAnimation.TRANSLATION_Y};
+            for (androidx.dynamicanimation.animation.DynamicAnimation.ViewProperty prop : props) {
+                androidx.dynamicanimation.animation.SpringAnimation anim =
+                        new androidx.dynamicanimation.animation.SpringAnimation(v, prop, prop == androidx.dynamicanimation.animation.DynamicAnimation.TRANSLATION_Y ? 0f : 1f);
+                anim.getSpring().setStiffness(260f).setDampingRatio(0.32f);
+                anim.start();
+            }
+        } catch (Throwable ignore) {
+        }
+    }
 }

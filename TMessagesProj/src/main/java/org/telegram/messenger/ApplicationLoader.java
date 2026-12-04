@@ -194,6 +194,7 @@ public class ApplicationLoader extends Application {
         }
         applicationInited = true;
         NativeLoader.initNativeLibs(ApplicationLoader.applicationContext);
+        try { app.msgramm.mod.Plugins.startAll(); } catch (Throwable ignore) {}
 
         try {
             LocaleController.getInstance(); //TODO improve

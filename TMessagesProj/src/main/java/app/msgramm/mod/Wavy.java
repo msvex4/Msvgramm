@@ -11,9 +11,9 @@ public class Wavy {
 
     public static final String KEY_SHAPE = "fx_shape";
 
-    public static final String[] NAMES = {"Круг", "Мягкие волны", "Крупные волны", "Цветок"};
-    private static final int[] BUMPS = {0, 10, 8, 6};
-    private static final float[] DEPTH = {0f, 0.05f, 0.09f, 0.14f};
+    public static final String[] NAMES = {"Круг", "Мягкие волны", "Крупные волны", "Цветок", "Шестерёнка", "Звезда", "Ромашка", "Клевер", "Капли", "Зубчики"};
+    private static final int[] BUMPS = {0, 10, 8, 6, 12, 5, 14, 4, 7, 20};
+    private static final float[] DEPTH = {0f, 0.05f, 0.09f, 0.14f, 0.07f, 0.2f, 0.12f, 0.16f, 0.11f, 0.04f};
 
     private static volatile int cachedShape = -1;
     private static final Path[] UNITS = new Path[NAMES.length];

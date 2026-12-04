@@ -270,7 +270,11 @@ public class MainTabsLayout extends AnimatedLinearLayout implements ItemOptions.
         for (int a = 0, N = getChildCount(); a < N; a++) {
             final View child = getChildAt(a);
             if (child instanceof GlassTabView) {
-                ((GlassTabView) child).setSelected(child == tab, animated);
+                GlassTabView gt = (GlassTabView) child;
+                if (animated && child == tab && !gt.isTabSelected()) {
+                    app.msgramm.mod.Fx.tabPop(child);
+                }
+                gt.setSelected(child == tab, animated);
             }
         }
     }
