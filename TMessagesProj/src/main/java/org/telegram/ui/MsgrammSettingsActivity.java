@@ -1,11 +1,10 @@
 package org.telegram.ui;
 
 import android.content.Context;
-import android.content.Intent;
-import android.net.Uri;
-import android.provider.OpenableColumns;
-import android.database.Cursor;
-import android.widget.Toast;
+import android.graphics.Canvas;
+import android.graphics.Paint;
+import android.graphics.Typeface;
+import android.graphics.drawable.Drawable;
 import android.text.TextUtils;
 import android.view.View;
 import android.view.ViewGroup;
@@ -17,9 +16,11 @@ import androidx.recyclerview.widget.DefaultItemAnimator;
 import androidx.recyclerview.widget.LinearLayoutManager;
 import androidx.recyclerview.widget.RecyclerView;
 
+import org.telegram.messenger.AndroidUtilities;
 import org.telegram.messenger.R;
 import org.telegram.ui.ActionBar.ActionBar;
 import org.telegram.ui.ActionBar.BaseFragment;
+import org.telegram.ui.ActionBar.Theme;
 import org.telegram.ui.Cells.HeaderCell;
 import org.telegram.ui.Cells.TextCell;
 import org.telegram.ui.Cells.TextCheckCell;
@@ -33,25 +34,27 @@ import java.util.ArrayList;
 import app.msgramm.mod.AntiDelete;
 import app.msgramm.mod.Fx;
 import app.msgramm.mod.Ghost;
-import app.msgramm.mod.Plugins;
 import app.msgramm.mod.Wavy;
 
-/** msvgram mod settings: a hub with sections (ghost mode, look, plugins). */
+/** msvgram mod settings: a hub of cards (ghost mode, avatars, animations, intro, chats). */
 public class MsgrammSettingsActivity extends BaseFragment {
 
     public static final int MODE_HUB = 0;
     public static final int MODE_GHOST = 1;
-    public static final int MODE_LOOK = 2;
-    public static final int MODE_PLUGINS = 3;
+    public static final int MODE_AVATARS = 2;
+    public static final int MODE_ANIM = 3;
+    public static final int MODE_INTRO = 4;
+    public static final int MODE_CHATS = 5;
 
     private static final int TYPE_HEADER = 0;
     private static final int TYPE_CHECK = 1;
     private static final int TYPE_SHADOW = 2;
-    private static final int TYPE_BUTTON = 3;
+    private static final int TYPE_CARD = 3;
     private static final int TYPE_CHOICE = 4;
-    private static final int TYPE_PLUGIN = 5;
-    private static final int TYPE_ADD = 6;
-    private ArrayList<Plugins.Item> pluginItems = new ArrayList<>();
+
+    private static final int CH_SHAPE = 0;
+    private static final int CH_COLOR = 1;
+    private static final int CH_SPEED = 2;
 
     private static class Row {
         final int type;
@@ -59,13 +62,15 @@ public class MsgrammSettingsActivity extends BaseFragment {
         final String text;
         final int arg;
         final int icon;
+        final int group;
 
-        Row(int type, String key, String text, int arg, int icon) {
+        Row(int type, String key, String text, int arg, int icon, int group) {
             this.type = type;
             this.key = key;
             this.text = text;
             this.arg = arg;
             this.icon = icon;
+            this.group = group;
         }
     }
 
@@ -91,10 +96,14 @@ public class MsgrammSettingsActivity extends BaseFragment {
         switch (mode) {
             case MODE_GHOST:
                 return "Режим призрака";
-            case MODE_LOOK:
-                return "Внешний вид";
-            case MODE_PLUGINS:
-                return "Плагины";
+            case MODE_AVATARS:
+                return "Аватарки";
+            case MODE_ANIM:
+                return "Анимации";
+            case MODE_INTRO:
+                return "Заставка входа";
+            case MODE_CHATS:
+                return "Чаты и каналы";
             default:
                 return "Настройки мода";
         }
@@ -117,11 +126,15 @@ public class MsgrammSettingsActivity extends BaseFragment {
 
         fragmentView = new FrameLayout(context);
         FrameLayout frameLayout = (FrameLayout) fragmentView;
+        frameLayout.setBackgroundColor(Theme.getColor(Theme.key_windowBackgroundGray));
 
         buildRows();
 
         listView = new RecyclerListView(context);
-        listView.setSections();
+        if (mode != MODE_HUB) {
+            listView.setSections();
+            listView.setSectionsDrawBackground(true);
+        }
         listView.setLayoutManager(new LinearLayoutManager(context, LinearLayoutManager.VERTICAL, false) {
             @Override
             public boolean supportsPredictiveItemAnimations() {
@@ -129,7 +142,6 @@ public class MsgrammSettingsActivity extends BaseFragment {
             }
         });
         listView.setVerticalScrollBarEnabled(false);
-        listView.setSectionsDrawBackground(true);
         listView.setLayoutAnimation(null);
         listView.setAdapter(adapter = new ListAdapter());
         DefaultItemAnimator itemAnimator = new DefaultItemAnimator();
@@ -149,60 +161,20 @@ public class MsgrammSettingsActivity extends BaseFragment {
                 boolean now = !Ghost.get(row.key, defaultFor(row.key));
                 Ghost.set(row.key, now);
                 ((TextCheckCell) view).setChecked(now);
-            } else if (row.type == TYPE_BUTTON) {
+            } else if (row.type == TYPE_CARD) {
                 presentFragment(new MsgrammSettingsActivity(row.arg));
             } else if (row.type == TYPE_CHOICE) {
-                Wavy.setShape(row.arg);
-                adapter.notifyDataSetChanged();
-            } else if (row.type == TYPE_ADD) {
-                Intent intent = new Intent(Intent.ACTION_GET_CONTENT);
-                intent.setType("*/*");
-                intent.addCategory(Intent.CATEGORY_OPENABLE);
-                startActivityForResult(Intent.createChooser(intent, "Выбери файл плагина (.js)"), 7701);
-            } else if (row.type == TYPE_PLUGIN) {
-                Plugins.Item it = pluginItems.get(row.arg);
-                if (it.enabled) {
-                    Plugins.setEnabled(it, false);
-                    Toast.makeText(getContext(), it.name() + ": выключен (применится после перезапуска)", Toast.LENGTH_SHORT).show();
+                if (row.group == CH_SHAPE) {
+                    Wavy.setShape(row.arg);
+                } else if (row.group == CH_COLOR) {
+                    Ghost.setInt(Fx.KEY_INTRO_COLOR, row.arg);
                 } else {
-                    Plugins.setEnabled(it, true);
-                    String err = Plugins.run(it);
-                    Toast.makeText(getContext(), err == null ? it.name() + ": включён" : "Ошибка: " + err, Toast.LENGTH_LONG).show();
+                    Ghost.setInt(Fx.KEY_INTRO_SPEED, row.arg);
                 }
                 adapter.notifyDataSetChanged();
             }
-        });
-        listView.setOnItemLongClickListener((view, position) -> {
-            if (position >= 0 && position < rows.size() && rows.get(position).type == TYPE_PLUGIN) {
-                Plugins.delete(pluginItems.get(rows.get(position).arg));
-                buildRows();
-                adapter.notifyDataSetChanged();
-                return true;
-            }
-            return false;
         });
         return fragmentView;
-    }
-
-    @Override
-    public void onActivityResultFragment(int requestCode, int resultCode, Intent data) {
-        if (requestCode == 7701 && resultCode == android.app.Activity.RESULT_OK && data != null && data.getData() != null) {
-            Uri uri = data.getData();
-            String name = null;
-            try (Cursor c = getContext().getContentResolver().query(uri, null, null, null, null)) {
-                if (c != null && c.moveToFirst()) {
-                    int idx = c.getColumnIndex(OpenableColumns.DISPLAY_NAME);
-                    if (idx >= 0) {
-                        name = c.getString(idx);
-                    }
-                }
-            } catch (Throwable ignore) {
-            }
-            String saved = Plugins.install(uri, name);
-            Toast.makeText(getContext(), saved != null ? "Установлен: " + saved : "Не удалось установить файл", Toast.LENGTH_LONG).show();
-            buildRows();
-            adapter.notifyDataSetChanged();
-        }
     }
 
     private static boolean defaultFor(String key) {
@@ -211,23 +183,23 @@ public class MsgrammSettingsActivity extends BaseFragment {
     }
 
     private void header(String text) {
-        rows.add(new Row(TYPE_HEADER, null, text, 0, 0));
+        rows.add(new Row(TYPE_HEADER, null, text, 0, 0, 0));
     }
 
     private void check(String key, String text) {
-        rows.add(new Row(TYPE_CHECK, key, text, 0, 0));
+        rows.add(new Row(TYPE_CHECK, key, text, 0, 0, 0));
     }
 
     private void shadow(String text) {
-        rows.add(new Row(TYPE_SHADOW, null, text, 0, 0));
+        rows.add(new Row(TYPE_SHADOW, null, text, 0, 0, 0));
     }
 
-    private void button(String text, int icon, int targetMode) {
-        rows.add(new Row(TYPE_BUTTON, null, text, targetMode, icon));
+    private void card(String title, String subtitle, int icon, int targetMode) {
+        rows.add(new Row(TYPE_CARD, subtitle, title, targetMode, icon, 0));
     }
 
-    private void choice(String text, int shape) {
-        rows.add(new Row(TYPE_CHOICE, null, text, shape, 0));
+    private void choice(String text, int value, int group) {
+        rows.add(new Row(TYPE_CHOICE, null, text, value, 0, group));
     }
 
     private void buildRows() {
@@ -243,35 +215,119 @@ public class MsgrammSettingsActivity extends BaseFragment {
             check(Ghost.KEY_NO_LISTEN, "Не отмечать прослушанные голосовые и кружки");
             check(Ghost.KEY_NO_STORY, "Не показывать просмотр историй");
             shadow(null);
-            header("Удалённые сообщения");
-            check(AntiDelete.KEY_KEEP_DELETED, "Сохранять удалённые собеседником сообщения");
-            shadow("Такие сообщения остаются в чате с пометкой «удалено». Пометка видна после повторного открытия чата.");
-        } else if (mode == MODE_LOOK) {
+        } else if (mode == MODE_AVATARS) {
             header("Форма аватарок");
             for (int i = 0; i < Wavy.NAMES.length; i++) {
-                choice(Wavy.NAMES[i], i);
+                choice(Wavy.NAMES[i], i, CH_SHAPE);
             }
             shadow("Форма применяется ко всем аватаркам: людей, чатов, каналов и сообществ. Откройте список чатов заново, чтобы увидеть изменение.");
+        } else if (mode == MODE_ANIM) {
             header("Анимации");
             check(Fx.KEY_BOUNCE, "Пружинка при нажатии");
             check(Fx.KEY_BLUR, "Размытие при быстрой прокрутке");
             check(Fx.KEY_APPEAR, "Плавное появление чатов при прокрутке");
-            check(Fx.KEY_SEARCH_ICON, "Поиск только значком лупы (перезайди в список чатов)");
+            check(Fx.KEY_TABPOP, "Желейная анимация нижней панели");
+            check(Fx.KEY_RINGS, "Цветные кольца: шапка чата, поле ввода");
             shadow(null);
-        } else if (mode == MODE_PLUGINS) {
-            header("Плагины");
-            rows.add(new Row(TYPE_ADD, null, "Установить плагин с телефона (.js)", 0, 0));
-            pluginItems = Plugins.list();
-            for (int i = 0; i < pluginItems.size(); i++) {
-                rows.add(new Row(TYPE_PLUGIN, null, pluginItems.get(i).name(), i, 0));
+            header("Поиск");
+            check(Fx.KEY_SEARCH_ICON, "Поиск только значком лупы");
+            shadow("Изменение поиска применится после повторного входа в список чатов.");
+        } else if (mode == MODE_INTRO) {
+            header("Цвет круга на экране входа");
+            for (int i = 0; i < Fx.COLOR_NAMES.length; i++) {
+                choice(Fx.COLOR_NAMES[i], i, CH_COLOR);
             }
-            shadow("Плагин это файл .js. В нём доступен объект msv: msv.toast(\"текст\"), msv.log(\"текст\"), и функция onStart() вызывается при запуске. Нажми на плагин, чтобы включить или выключить. Плагины exteraGram (Python) пока не поддерживаются. Удалить плагин: долгое нажатие.");
+            shadow(null);
+            header("Скорость волн");
+            for (int i = 0; i < Fx.SPEED_NAMES.length; i++) {
+                choice(Fx.SPEED_NAMES[i], i, CH_SPEED);
+            }
+            shadow("Круг с мягкими волнами виден на экране входа, когда ты выходишь из аккаунта или добавляешь новый.");
+        } else if (mode == MODE_CHATS) {
+            header("Удалённые сообщения");
+            check(AntiDelete.KEY_KEEP_DELETED, "Сохранять удалённые собеседником сообщения");
+            shadow("Такие сообщения остаются в чате с пометкой «удалено». Пометка видна после повторного открытия чата.");
         } else {
             header("msvgram");
-            button("Режим призрака", R.drawable.msg2_secret, MODE_GHOST);
-            button("Внешний вид и форма аватарок", R.drawable.msg_palette, MODE_LOOK);
-            button("Плагины", R.drawable.msg_bots, MODE_PLUGINS);
-            shadow(null);
+            card("Режим призрака", "Скрыть прочтение, набор текста, онлайн", R.drawable.msg2_secret, MODE_GHOST);
+            card("Аватарки", "10 форм для людей, каналов и чатов", R.drawable.msg_palette, MODE_AVATARS);
+            card("Анимации", "Пружинки, размытие, нижняя панель, поиск", R.drawable.msg_reactions, MODE_ANIM);
+            card("Заставка входа", "Цвет и скорость круга с волнами", R.drawable.msg_theme, MODE_INTRO);
+            card("Чаты и каналы", "Удалённые сообщения", R.drawable.msg_discussion, MODE_CHATS);
+            shadow("msvgram • Версия Альфа 3.1");
+        }
+    }
+
+    /** One rounded card of the hub: icon in the chosen avatar shape, title and a short description. */
+    private static class CardCell extends View {
+        private final Paint bg = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint iconBg = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint titlePaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint subPaint = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final Paint arrow = new Paint(Paint.ANTI_ALIAS_FLAG);
+        private final android.graphics.RectF rect = new android.graphics.RectF();
+        private String title = "";
+        private String subtitle = "";
+        private Drawable icon;
+
+        CardCell(Context context) {
+            super(context);
+            titlePaint.setTypeface(AndroidUtilities.bold());
+            titlePaint.setTextSize(AndroidUtilities.dp(16));
+            subPaint.setTextSize(AndroidUtilities.dp(13));
+            arrow.setStyle(Paint.Style.STROKE);
+            arrow.setStrokeWidth(AndroidUtilities.dp(2));
+            arrow.setStrokeCap(Paint.Cap.ROUND);
+            setLayoutParams(new RecyclerView.LayoutParams(ViewGroup.LayoutParams.MATCH_PARENT, AndroidUtilities.dp(90)));
+        }
+
+        void set(String title, String subtitle, int iconRes) {
+            this.title = title;
+            this.subtitle = subtitle == null ? "" : subtitle;
+            this.icon = getContext().getResources().getDrawable(iconRes).mutate();
+            invalidate();
+        }
+
+        @Override
+        protected void onMeasure(int w, int h) {
+            setMeasuredDimension(MeasureSpec.getSize(w), AndroidUtilities.dp(90));
+        }
+
+        @Override
+        protected void onDraw(Canvas canvas) {
+            int w = getWidth();
+            float m = AndroidUtilities.dp(14);
+            float top = AndroidUtilities.dp(6);
+            float bottom = getHeight() - AndroidUtilities.dp(6);
+            rect.set(m, top, w - m, bottom);
+            bg.setColor(Theme.getColor(Theme.key_windowBackgroundWhite));
+            canvas.drawRoundRect(rect, AndroidUtilities.dp(22), AndroidUtilities.dp(22), bg);
+
+            float r = AndroidUtilities.dp(25);
+            float cx = m + AndroidUtilities.dp(16) + r;
+            float cy = (top + bottom) / 2f;
+            iconBg.setColor(Fx.introColor());
+            Wavy.circle(canvas, cx, cy, r, iconBg);
+            if (icon != null) {
+                int s = AndroidUtilities.dp(24);
+                icon.setBounds((int) cx - s / 2, (int) cy - s / 2, (int) cx + s / 2, (int) cy + s / 2);
+                icon.setColorFilter(0xFFFFFFFF, android.graphics.PorterDuff.Mode.MULTIPLY);
+                icon.draw(canvas);
+            }
+
+            float tx = cx + r + AndroidUtilities.dp(14);
+            float maxW = w - m - AndroidUtilities.dp(40) - tx;
+            titlePaint.setColor(Theme.getColor(Theme.key_windowBackgroundWhiteBlackText));
+            subPaint.setColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText2));
+            CharSequence t = TextUtils.ellipsize(title, new android.text.TextPaint(titlePaint), maxW, TextUtils.TruncateAt.END);
+            CharSequence s = TextUtils.ellipsize(subtitle, new android.text.TextPaint(subPaint), maxW, TextUtils.TruncateAt.END);
+            canvas.drawText(t, 0, t.length(), tx, cy - AndroidUtilities.dp(3), titlePaint);
+            canvas.drawText(s, 0, s.length(), tx, cy + AndroidUtilities.dp(17), subPaint);
+
+            arrow.setColor(Theme.getColor(Theme.key_windowBackgroundWhiteGrayText2));
+            float ax = w - m - AndroidUtilities.dp(22);
+            canvas.drawLine(ax, cy - AndroidUtilities.dp(6), ax + AndroidUtilities.dp(6), cy, arrow);
+            canvas.drawLine(ax + AndroidUtilities.dp(6), cy, ax, cy + AndroidUtilities.dp(6), arrow);
         }
     }
 
@@ -284,7 +340,9 @@ public class MsgrammSettingsActivity extends BaseFragment {
                 view = new HeaderCell(getContext());
             } else if (viewType == TYPE_CHECK) {
                 view = new TextCheckCell(getContext());
-            } else if (viewType == TYPE_BUTTON || viewType == TYPE_CHOICE || viewType == TYPE_PLUGIN || viewType == TYPE_ADD) {
+            } else if (viewType == TYPE_CARD) {
+                view = new CardCell(getContext());
+            } else if (viewType == TYPE_CHOICE) {
                 view = new TextCell(getContext());
             } else {
                 view = new TextInfoPrivacyCell(getContext());
@@ -307,14 +365,13 @@ public class MsgrammSettingsActivity extends BaseFragment {
                     cell.setFixedSize(0);
                     cell.setText(row.text);
                 }
-            } else if (row.type == TYPE_BUTTON) {
-                ((TextCell) holder.itemView).setTextAndIcon(row.text, row.icon, divider);
-            } else if (row.type == TYPE_ADD) {
-                ((TextCell) holder.itemView).setTextAndIcon(row.text, R.drawable.msg_add, divider);
-            } else if (row.type == TYPE_PLUGIN) {
-                ((TextCell) holder.itemView).setTextAndValue(row.text, pluginItems.get(row.arg).enabled ? "вкл" : "выкл", divider);
+            } else if (row.type == TYPE_CARD) {
+                ((CardCell) holder.itemView).set(row.text, row.key, row.icon);
             } else if (row.type == TYPE_CHOICE) {
-                ((TextCell) holder.itemView).setTextAndValue(row.text, Wavy.getShape() == row.arg ? "✓" : "", divider);
+                int current = row.group == CH_SHAPE ? Wavy.getShape()
+                        : row.group == CH_COLOR ? Ghost.getInt(Fx.KEY_INTRO_COLOR, 0)
+                        : Ghost.getInt(Fx.KEY_INTRO_SPEED, 1);
+                ((TextCell) holder.itemView).setTextAndValue(row.text, current == row.arg ? "✓" : "", divider);
             } else {
                 TextCheckCell cell = (TextCheckCell) holder.itemView;
                 cell.setTextAndCheck(row.text, Ghost.get(row.key, defaultFor(row.key)), divider);
@@ -329,7 +386,7 @@ public class MsgrammSettingsActivity extends BaseFragment {
         @Override
         public boolean isEnabled(RecyclerView.ViewHolder holder) {
             int t = holder.getItemViewType();
-            return t == TYPE_CHECK || t == TYPE_BUTTON || t == TYPE_CHOICE || t == TYPE_PLUGIN || t == TYPE_ADD;
+            return t == TYPE_CHECK || t == TYPE_CARD || t == TYPE_CHOICE;
         }
 
         @Override

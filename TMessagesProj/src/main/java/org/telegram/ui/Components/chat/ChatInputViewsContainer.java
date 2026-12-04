@@ -285,8 +285,10 @@ public class ChatInputViewsContainer extends FrameLayout implements Theme.Colora
         tmpRect.offset(0, blurTop + (int) bubbleInputTranlationY);
 
         blurredBackgroundDrawable.setBounds(tmpRect);
-        if (drawInputBackground)
+        if (drawInputBackground) {
             blurredBackgroundDrawable.draw(canvas);
+            app.msgramm.mod.Fx.ring(canvas, blurredBackgroundDrawable.getPaddedBounds(), dp(INPUT_BUBBLE_RADIUS));
+        }
         if (dictationDrawer != null && drawInputBackground) { // [DICTATION] glow above the island's glass, under its content
             dictationDrawer.draw(canvas, blurredBackgroundDrawable.getPaddedBounds());
         }

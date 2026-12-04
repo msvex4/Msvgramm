@@ -2059,6 +2059,9 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             setOrientation(VERTICAL);
             setGravity(Gravity.CENTER);
 
+            final app.msgramm.mod.WaveCircleView msvWave = new app.msgramm.mod.WaveCircleView(context);
+            addView(msvWave, LayoutHelper.createLinear(190, 110, Gravity.CENTER_HORIZONTAL, 0, 0, 0, 6));
+
             titleView = new TextView(context);
             titleView.setTextSize(TypedValue.COMPLEX_UNIT_DIP, 18);
             titleView.setTypeface(AndroidUtilities.bold());
@@ -2123,6 +2126,8 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             countryButtonLinearLayout.addView(chevronRight, LayoutHelper.createLinearRelatively(24, 24, 0, 0, 0, 14, 0));
 
             countryOutlineView = new OutlineTextContainerView(context);
+            countryOutlineView.setPillStyle(true);
+            countryOutlineView.setPillLabel(false);
             countryOutlineView.setText(getString(R.string.Country));
             countryOutlineView.addView(countryButtonLinearLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.MATCH_PARENT, Gravity.TOP, 0, 0, 0, 0));
             countryOutlineView.setForceUseCenter(true);
@@ -2145,7 +2150,9 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             linearLayout.setOrientation(HORIZONTAL);
 
             phoneOutlineView = new OutlineTextContainerView(context);
-            phoneOutlineView.addView(linearLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL, 16, 8, 16, 8));
+            phoneOutlineView.setPillStyle(true);
+            phoneOutlineView.setPillLabel(false);
+            phoneOutlineView.addView(linearLayout, LayoutHelper.createFrame(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_VERTICAL, 22, 8, 22, 8));
             phoneOutlineView.setText(getString(R.string.PhoneNumber));
             addView(phoneOutlineView, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, 58, 16, 8, 16, 8));
 
@@ -2174,7 +2181,8 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             codeField.setMaxLines(1);
             codeField.setGravity(Gravity.LEFT | Gravity.CENTER_VERTICAL);
             codeField.setImeOptions(EditorInfo.IME_ACTION_NEXT | EditorInfo.IME_FLAG_NO_EXTRACT_UI);
-            codeField.setBackground(null);
+            codeField.setBackground(org.telegram.ui.ActionBar.Theme.createRoundRectDrawable(AndroidUtilities.dp(14), (app.msgramm.mod.Fx.introColor() & 0x00FFFFFF) | (50 << 24)));
+            codeField.setGravity(Gravity.CENTER);
 //            codeField.setLineColors(getThemedColor(Theme.key_windowBackgroundWhiteInputField), getThemedColor(Theme.key_windowBackgroundWhiteInputFieldActivated), getThemedColor(Theme.key_text_RedRegular));
             codeField.setShowSoftInputOnFocus(!(hasCustomKeyboard() && !isCustomKeyboardForceDisabled()));
             codeField.setContentDescription(getString(R.string.LoginAccessibilityCountryCode));
@@ -3411,6 +3419,7 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
         @Override
         public void onShow() {
             super.onShow();
+            app.msgramm.mod.Fx.stagger(titleView, subtitleView, countryOutlineView, phoneOutlineView);
             fillNumber();
             if (syncContactsBox != null) {
                 syncContactsBox.setChecked(syncContacts, false);
@@ -5636,6 +5645,8 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             addView(confirmTextView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 12, 8, 12, 0));
 
             outlineCodeField = new OutlineTextContainerView(context);
+
+            outlineCodeField.setPillStyle(true);
             outlineCodeField.setText(getString(R.string.EnterPassword));
             codeField = new EditTextBoldCursor(context);
             codeField.setCursorSize(AndroidUtilities.dp(20));
@@ -6209,6 +6220,8 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             addView(subtitleView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 32, 8, 32, 0));
 
             emailOutlineView = new OutlineTextContainerView(context);
+
+            emailOutlineView.setPillStyle(true);
             emailOutlineView.setText(getString(activityMode == MODE_CHANGE_LOGIN_EMAIL ? R.string.YourNewEmail : R.string.YourEmail));
 
             emailField = new EditTextBoldCursor(context);
@@ -8244,6 +8257,8 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             addView(editTextContainer, LayoutHelper.createLinear(LayoutHelper.MATCH_PARENT, LayoutHelper.WRAP_CONTENT, 8, 21, 8, 0));
 
             firstNameOutlineView = new OutlineTextContainerView(context);
+
+            firstNameOutlineView.setPillStyle(true);
             firstNameOutlineView.setText(getString(R.string.FirstName));
 
             firstNameField = new EditTextBoldCursor(context);
@@ -8269,6 +8284,8 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             });
 
             lastNameOutlineView = new OutlineTextContainerView(context);
+
+            lastNameOutlineView.setPillStyle(true);
             lastNameOutlineView.setText(getString(R.string.LastName));
 
             lastNameField = new EditTextBoldCursor(context);
@@ -9268,6 +9285,8 @@ public class LoginActivity extends BaseFragment implements NotificationCenter.No
             addView(confirmTextView, LayoutHelper.createLinear(LayoutHelper.WRAP_CONTENT, LayoutHelper.WRAP_CONTENT, Gravity.CENTER_HORIZONTAL, 8, 5, 8, 16));
 
             outlineField = new OutlineTextContainerView(context);
+
+            outlineField.setPillStyle(true);
             outlineField.setText(getString(a == 0 ? R.string.SMSWord : R.string.SMSPhrase));
 
             codeField = new EditTextBoldCursor(context) {

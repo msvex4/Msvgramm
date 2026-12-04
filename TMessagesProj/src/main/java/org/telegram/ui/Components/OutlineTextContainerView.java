@@ -214,9 +214,48 @@ public class OutlineTextContainerView extends FrameLayout implements Theme.Color
         invalidate();
     }
 
+    private boolean pillStyle;
+
+    /** msvgram style: a filled capsule with an accent border instead of the floating-label outline. */
+    public void setPillStyle(boolean pill) {
+        pillStyle = pill;
+        invalidate();
+    }
+
+    private void drawPill(Canvas canvas) {
+        int accent = app.msgramm.mod.Fx.introColor();
+        rect.set(getPaddingLeft(), getPaddingTop() + AndroidUtilities.dp(2), getWidth() - getPaddingRight(), getHeight() - getPaddingBottom() - AndroidUtilities.dp(2));
+        float radius = rect.height() / 2f;
+        outlinePaint.setStyle(Paint.Style.FILL);
+        outlinePaint.setColor((accent & 0x00FFFFFF) | (((int) (22 + 20 * selectionProgress)) << 24));
+        canvas.drawRoundRect(rect, radius, radius, outlinePaint);
+        outlinePaint.setStyle(Paint.Style.STROKE);
+        outlinePaint.setStrokeWidth(AndroidUtilities.dp(1f + 1.2f * selectionProgress));
+        int c = ColorUtils.blendARGB((accent & 0x00FFFFFF) | (90 << 24), accent, selectionProgress);
+        outlinePaint.setColor(ColorUtils.blendARGB(c, Theme.getColor(Theme.key_text_RedBold, resourcesProvider), errorProgress));
+        canvas.drawRoundRect(rect, radius, radius, outlinePaint);
+        if (pillLabel && attachedEditText != null && attachedEditText.length() == 0 && !TextUtils.isEmpty(mText)) {
+            textPaint.setColor(Theme.getColor(Theme.key_windowBackgroundWhiteHintText, resourcesProvider));
+            textPaint.setAlpha((int) (255 * (1f - 0.5f * selectionProgress)));
+            canvas.drawText(mText, getPaddingLeft() + AndroidUtilities.dp(22) + leftPadding, rect.centerY() + textPaint.getTextSize() / 3f, textPaint);
+        }
+    }
+
+    private boolean pillLabel = true;
+
+    /** In pill style the label is shown inside the empty field like a hint; turn it off for fields with their own content. */
+    public void setPillLabel(boolean show) {
+        pillLabel = show;
+        invalidate();
+    }
+
     @Override
     protected void onDraw(Canvas canvas) {
         super.onDraw(canvas);
+        if (pillStyle) {
+            drawPill(canvas);
+            return;
+        }
         applyThemeColorsOnDraw();
 
         float textOffset = textPaint.getTextSize() / 2f - AndroidUtilities.dp(1.75f);

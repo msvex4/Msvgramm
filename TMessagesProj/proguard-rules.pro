@@ -87,8 +87,4 @@
 #-dontoptimize
 #-dontobfuscate
 # msvgram plugins (Rhino)
--keep class org.mozilla.javascript.** { *; }
--dontwarn org.mozilla.javascript.**
--dontwarn java.beans.**
--dontwarn javax.script.**
 -keep class app.msgramm.mod.** { *; }

@@ -7491,6 +7491,14 @@ public class DialogsActivity extends BaseFragment implements NotificationCenter.
             updateSpeedItem(false);
         } else {
             createSearchViewPager();
+            if (animated) {
+                if (fragmentSearchField != null) {
+                    app.msgramm.mod.Fx.pop(fragmentSearchField);
+                }
+                if (searchViewPager != null) {
+                    app.msgramm.mod.Fx.slideUp(searchViewPager);
+                }
+            }
         }
         if (initialDialogsType != 0 && initialDialogsType != 3) {
             animated = false;

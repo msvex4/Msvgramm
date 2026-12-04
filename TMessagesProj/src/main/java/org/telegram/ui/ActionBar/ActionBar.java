@@ -2525,6 +2525,9 @@ public class ActionBar extends FrameLayout implements FactorAnimator.Target, The
                 glassDrawable.setBounds(left, t, right, b);
                 if (!doNotDrawCenterGlass) {
                     glassDrawable.draw(canvas);
+                    if (chatAvatarContainer != null) {
+                        app.msgramm.mod.Fx.ring(canvas, glassDrawable.getPaddedBounds(), dp(23));
+                    }
                 }
             }
         }
